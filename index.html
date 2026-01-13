@@ -249,9 +249,18 @@
             userNameInput.disabled = true;
             try {
                 await showLoading(5000);
-                const seed = hashStringToSeed(name.toLowerCase());
-                const shuffled = seededShuffle(db, seed);
-                const chosen = shuffled[0];
+                // pick a truly random character each time (not deterministic by name)
+                let idx;
+                try {
+                    if (window.crypto && crypto.getRandomValues) {
+                        idx = crypto.getRandomValues(new Uint32Array(1))[0] % db.length;
+                    } else {
+                        idx = Math.floor(Math.random() * db.length);
+                    }
+                } catch (e) {
+                    idx = Math.floor(Math.random() * db.length);
+                }
+                const chosen = db[Math.max(0, Math.min(db.length - 1, idx))];
                 showModal(chosen);
             } finally {
                 findBtn.disabled = false;
