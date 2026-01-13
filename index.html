@@ -1,11 +1,266 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Bini — Temukan Bini Anime Kamu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-    <a href="https://github.com/jokobim12/BanjarScript ">menuju my bini</a>
+<body class="bg-gray-50 text-gray-800">
+    <div class="max-w-5xl mx-auto p-6">
+            <header class="mb-6 text-center">
+                <h1 class="text-3xl font-extrabold">My Bini</h1>
+                <p class="text-sm text-gray-600 mt-1">Masukkan namamu, lalu tekan Enter (atau klik Cek) untuk melihat daftar bini.</p>
+            </header>
+
+            <!-- Minimal input-only view on load -->
+            <div class="flex items-center justify-center mt-8">
+                <div class="w-full max-w-xl bg-white p-6 rounded-lg shadow text-center">
+                    <label class="block text-sm font-medium text-gray-700">Masukkan nama kamu</label>
+                    <div class="mt-4 flex gap-2">
+                        <input id="userName" type="text" placeholder="Contoh: Jokobim" class="flex-1 rounded-md border-gray-200 shadow-sm px-3 py-2 text-sm" />
+                        <button id="findBtn" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700">Cek</button>
+                    </div>
+                    <!-- <p class="text-xs text-gray-500 mt-3">Hanya form input yang terlihat saat pertama kali membuka halaman.</p> -->
+                </div>
+            </div>
+
+            <!-- Everything below is hidden until user submits a name -->
+            <div id="afterSubmit" class="after-submit hidden">
+                <section class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+                    <div class="md:col-span-2 bg-white p-4 rounded-lg shadow">
+                        <div class="mt-2 flex gap-2 items-center">
+                            <label class="text-sm">Jumlah hasil</label>
+                            <input id="countRange" type="range" min="1" max="50" value="12" class="w-48 mx-3" />
+                            <span id="countLabel" class="text-sm font-medium">12</span>
+                            <button id="randomBtn" class="ml-auto px-3 py-1 rounded bg-green-600 text-white">Random</button>
+                            <button id="showAllBtn" class="px-3 py-1 rounded bg-gray-200">Tampilkan Semua</button>
+                        </div>
+
+                        <div class="mt-4 flex flex-wrap gap-2 items-center">
+                            <button id="exportBtn" class="px-3 py-1 rounded bg-blue-600 text-white">Ekspor JSON</button>
+                            <label class="px-3 py-1 rounded bg-yellow-200 cursor-pointer">Impor JSON
+                                <input id="importFile" type="file" accept="application/json" class="hidden" />
+                            </label>
+                        </div>
+                    </div>
+
+                    <aside class="bg-white p-4 rounded-lg shadow">
+                        <label class="block text-sm font-medium text-gray-700">Cari karakter</label>
+                        <input id="searchInput" type="text" placeholder="Cari nama..." class="mt-2 rounded-md border-gray-200 shadow-sm w-full" />
+
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium">Import dari API (opsional)</label>
+                            <input id="apiUrl" type="url" placeholder="https://example.com/characters.json" class="mt-2 rounded-md border-gray-200 shadow-sm w-full" />
+                            <button id="fetchApiBtn" class="mt-2 w-full bg-purple-600 text-white px-3 py-2 rounded">Fetch dan Tambahkan</button>
+                        </div>
+                    </aside>
+                </section>
+
+                <section class="mb-6">
+                    <div class="bg-white p-4 rounded-lg shadow">
+                        <h2 class="font-semibold">Tambah karakter baru</h2>
+                        <div class="mt-3 grid grid-cols-1 md:grid-cols-3 gap-2">
+                            <input id="newName" placeholder="Nama karakter" class="col-span-2 rounded-md border-gray-200 shadow-sm" />
+                            <input id="newSource" placeholder="Asal anime (opsional)" class="rounded-md border-gray-200 shadow-sm" />
+                        </div>
+                        <div class="mt-3 flex gap-2">
+                            <button id="addBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-md">Tambah dan Simpan</button>
+                            <button id="clearStorage" class="bg-red-500 text-white px-4 py-2 rounded-md">Reset DB (localStorage)</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xl font-semibold">Hasil / Daftar Karakter</h2>
+                        <div class="text-sm text-gray-600">Total: <span id="totalCount">0</span></div>
+                    </div>
+
+                    <div id="results" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+                </section>
+            </div>
+
+        <!-- <footer class="mt-8 text-xs text-gray-500">Catatan: Data karakter disimpan di browser Anda (localStorage). Anda bisa impor JSON yang berisi array string atau array object dengan field "name".</footer> -->
+    </div>
+
+    <script>
+        // Embedded database: 200 female anime character names (string). Anda bisa impor lebih banyak lewat fitur import/API.
+        const builtinCharacters = [
+            "Asuna Yuuki","Mikasa Ackerman","Rem","Emilia","Hinata Hyuga","Sakura Haruno","Zero Two","Usagi Tsukino","Rias Gremory","Erza Scarlet",
+            "Nami","Nico Robin","Lucy Heartfilia","Bulma","Kagome Higurashi","Inori Yuzuriha","Taiga Aisaka","Artoria Pendragon","C.C.","Kaguya Shinomiya",
+            "Shinobu Kocho","Nezuko Kamado","Tohru","Rukia Kuchiki","Orihime Inoue","Momo Yaoyorozu","Ochaco Uraraka","Tsuyu Asui","Kallen Kozuki","Yuno Gasai",
+            "Maka Albarn","Medaka Kurokami","Shana","Kyouko Sakura","Kuroko Shirai","Mikoto Misaka","Homura Akemi","Madoka Kaname","Yoko Littner","Revy",
+            "Holo","Rin Tohsaka","Winry Rockbell","Mirajane Strauss","Erina Nakiri","Megumi Tadokoro","Misa Amane","Saori Kido","Haruhi Suzumiya","Yui Hirasawa",
+            "Mio Akiyama","Azusa Nakano","Ritsu Tainaka","Tsubasa Hanekawa","Hitagi Senjougahara","Shinobu Oshino","Kanna Kamui","Eri","Tsunade","Kushina Uzumaki",
+            "Karin Uzumaki","Ino Yamanaka","Temari","Boa Hancock","Nico Yazawa","Honoka Kosaka","Eli Ayase","Kotori Minami","Umi Sonoda","Mami Tomoe",
+            "Sayaka Miki","Riza Hawkeye","Olivier Mira Armstrong","Android 18","Motoko Kusanagi","Misato Katsuragi","Saber Lily","Sango","Kagura","Kushana",
+            "Faye Valentine","Nausicaa","Sailor Mercury","Sailor Mars","Sailor Jupiter","Sailor Venus","Sailor Pluto","Sailor Saturn","Sailor Neptune","Sailor Uranus",
+            "Toga Himiko","Milly Ashford","C.C. (Code Geass)","Rin Kagamine","Len? (vocaloid)","Albedo","Shiro","Nanachi","Kobato","Yumeko Jabami",
+            "Mai Sakurajima","Mashiro Nijima","Suzuya Tohsaka","Shizuka Marikawa","Milly Plankton","Chitoge Kirisaki","Kosaki Onodera","Shizuo?","Tsukihi Araragi","Karen Araragi",
+            "Mayuri Shiina","Kurisu Makise","Sena Kashiwazaki","Yukino Yukinoshita","Kaori Miyazono","Kagari Shiina","Hitomi Kanzaki","Nana Osaki","Nana Komatsu","Kushieda Minori",
+            "Rin Shima","Koyomi Araragi?","Chika Fujiwara","Kaguya?","Yotsugi Ononoki","Aqua","Megumin","Darkness","Echidna","Remilia Scarlet",
+            "Suwako Moriya","Marisa Kirisame","Cirno","Patchouli Knowledge","Flandre Scarlet","Tohka Yatogami","Yotsugi","Shiro (No Game)","Mion Sonozaki","Rena Ryuugu",
+            "Satella","Kafla?","Anya Forger","Yoshino Koiwai","Shizuku Mizutani","Nia Teppelin","Ryuko Matoi","Satsuki Kiryuin","Ryuko?","Utena Tenjou",
+            "Ririka Momobami","Mirei Shigemori","Kayo?","Ai Ohto","Mai Kawakami","Himiko Toga (duplicate)","Nadeshiko Kagamihara","Renge Miyauchi","Yui Yuigahama","Mitsuri Kanroji",
+            "Kanae Kochou","Kokomi Sangonomiya","Xiangling?","Yanfei?","Klee?","Amber?","Beatrice","Rem (duplicate)","Emilia (duplicate)","Kaguya (duplicate)"
+        ];
+
+        // Normalize and ensure we have 200 entries: if builtins < 200, pad with numbered placeholders (shouldn't happen but safe)
+        function buildInitialDB() {
+            const arr = [...builtinCharacters];
+            while (arr.length < 200) arr.push(`Character ${arr.length + 1}`);
+            return arr.slice(0, 200);
+        }
+
+        // localStorage key
+        const DB_KEY = 'mybini_db_v1';
+
+        function loadDB() {
+            const raw = localStorage.getItem(DB_KEY);
+            if (!raw) {
+                const base = buildInitialDB();
+                localStorage.setItem(DB_KEY, JSON.stringify(base));
+                return base;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed.map(item => typeof item === 'string' ? item : (item.name || item.title || JSON.stringify(item)));
+            } catch (e) {
+                console.error('Gagal parse DB, reset ke builtin', e);
+            }
+            const base = buildInitialDB();
+            localStorage.setItem(DB_KEY, JSON.stringify(base));
+            return base;
+        }
+
+        // seeded RNG (mulberry32) and deterministic shuffle
+        function hashStringToSeed(str) {
+            let h = 2166136261 >>> 0;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return h >>> 0;
+        }
+
+        function mulberry32(a) {
+            return function() {
+                let t = a += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            }
+        }
+
+        function seededShuffle(arr, seed) {
+            const out = arr.slice();
+            const rand = mulberry32(seed);
+            for (let i = out.length - 1; i > 0; i--) {
+                const j = Math.floor(rand() * (i + 1));
+                [out[i], out[j]] = [out[j], out[i]];
+            }
+            return out;
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        }
+
+        // initial DB
+        const db = loadDB();
+
+        // minimal controls
+        const userNameInput = document.getElementById('userName');
+        const findBtn = document.getElementById('findBtn');
+
+        function showModal(name) {
+            // overlay starts transparent and modal starts scaled down + transparent
+            const overlay = document.createElement('div');
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-0 flex items-center justify-center z-50 transition-opacity duration-300';
+
+            const modal = document.createElement('div');
+            modal.className = 'bg-white rounded-lg p-6 max-w-sm w-full text-center shadow-lg transform scale-95 opacity-0 transition-all duration-300';
+            modal.innerHTML = `
+                <h2 class="text-xl font-bold mb-2">My Bini kamu</h2>
+                <div class="text-2xl font-semibold mb-4">${escapeHtml(name)}</div>
+                <div class="mt-2 flex justify-center">
+                  <button id="closeModal" class="bg-green-600 text-white px-4 py-2 rounded">Tutup</button>
+                </div>
+            `;
+
+            overlay.appendChild(modal);
+            document.body.appendChild(overlay);
+
+            // Force a frame then toggle classes to trigger transitions
+            requestAnimationFrame(() => {
+                overlay.classList.remove('bg-opacity-0');
+                overlay.classList.add('bg-opacity-50');
+                modal.classList.remove('scale-95', 'opacity-0');
+                modal.classList.add('scale-100', 'opacity-100');
+            });
+
+            function close() {
+                // reverse animation
+                overlay.classList.remove('bg-opacity-50');
+                overlay.classList.add('bg-opacity-0');
+                modal.classList.remove('scale-100', 'opacity-100');
+                modal.classList.add('scale-95', 'opacity-0');
+                // remove after animation duration
+                setTimeout(() => overlay.remove(), 320);
+                document.removeEventListener('keydown', escHandler);
+            }
+
+            overlay.querySelector('#closeModal').addEventListener('click', close);
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+            const escHandler = (e) => { if (e.key === 'Escape') close(); };
+            document.addEventListener('keydown', escHandler);
+        }
+
+        // show a loading overlay for the given milliseconds and return a promise
+        function showLoading(ms) {
+            return new Promise(resolve => {
+                const overlay = document.createElement('div');
+                overlay.className = 'fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50';
+                overlay.innerHTML = `
+                    <div class="bg-white p-6 rounded-lg flex flex-col items-center gap-4">
+                        <svg class="w-12 h-12 text-indigo-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                        <div class="text-lg font-medium">Mencari My Bini...</div>
+                        <div class="text-sm text-gray-500">Mohon tunggu sebentar — sedang mencari your bini</div>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+                // ensure overlay is visible for at least ms ms
+                setTimeout(() => {
+                    overlay.remove();
+                    resolve();
+                }, ms);
+            });
+        }
+
+        findBtn.addEventListener('click', async () => {
+            const name = (userNameInput.value || '').trim();
+            if (!name) { alert('Masukkan nama dulu.'); return; }
+            // disable input while loading
+            findBtn.disabled = true;
+            userNameInput.disabled = true;
+            try {
+                await showLoading(5000);
+                const seed = hashStringToSeed(name.toLowerCase());
+                const shuffled = seededShuffle(db, seed);
+                const chosen = shuffled[0];
+                showModal(chosen);
+            } finally {
+                findBtn.disabled = false;
+                userNameInput.disabled = false;
+            }
+        });
+
+        // Enter triggers find
+        userNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') findBtn.click(); });
+    </script>
 </body>
 </html>

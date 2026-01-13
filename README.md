@@ -1,2 +1,2 @@
 ## link my bini
-https://github.com/jokobim12/BanjarScript 
+https://mybini-beta.vercel.app 
